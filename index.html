@@ -262,3 +262,290 @@
       <section class="panel">
         <h2>โครงสร้าง กฟฟ. แม่–ลูก (└) เรียงตามจังหวัดและสายงาน • แสดง: สะสม | Δ ช่วง | ยกเลิก</h2>
         <div id="treeContainer" class="tree-grid"></div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const DEFAULT_URL = "https://script.google.com/macros/s/AKfycbz4Ei5FkfVoqnbT8XNK604U2DuZA70Umza_k2O5HXuji8uEWMRaCz2poi9V6UNlzQ_T/exec";
+    const apiInput = document.getElementById("apiUrl");
+    const provinceFilter = document.getElementById("provinceFilter");
+    const baseDateFilter = document.getElementById("baseDateFilter");
+    const targetDateFilter = document.getElementById("targetDateFilter");
+    const statusText = document.getElementById("statusText");
+    const rangeBanner = document.getElementById("rangeBanner");
+
+    let rawPayload = null;
+    apiInput.value = localStorage.getItem("pea3_api_url") || DEFAULT_URL;
+
+    function fmt(n) {
+      const num = Number(n || 0);
+      return Number.isFinite(num) ? num.toLocaleString("th-TH") : "0";
+    }
+
+    function fmtDelta(n) {
+      const num = Number(n || 0);
+      return (num >= 0 ? "+" : "") + fmt(num);
+    }
+
+    function deltaClass(n) {
+      return Number(n || 0) < 0 ? "neg" : "pos";
+    }
+
+    function getDates(daily) {
+      return [...new Set((daily || []).map(d => d.date).filter(Boolean))].sort();
+    }
+
+    function populateDateSelectors(dates, forceLatestPair = false) {
+      if (!dates.length) {
+        baseDateFilter.innerHTML = `<option value="">ไม่มีข้อมูล</option>`;
+        targetDateFilter.innerHTML = `<option value="">ไม่มีข้อมูล</option>`;
+        return;
+      }
+      const prevBase = baseDateFilter.value;
+      const prevTarget = targetDateFilter.value;
+      const optionsHtml = dates.slice().reverse().map(d => `<option value="${d}">${d}</option>`).join("");
+      baseDateFilter.innerHTML = optionsHtml;
+      targetDateFilter.innerHTML = optionsHtml;
+
+      if (forceLatestPair || !dates.includes(prevTarget)) {
+        targetDateFilter.value = dates[dates.length - 1];
+      } else {
+        targetDateFilter.value = prevTarget;
+      }
+
+      const targetIdx = dates.indexOf(targetDateFilter.value);
+      const defaultBase = targetIdx > 0 ? dates[targetIdx - 1] : dates[0];
+      if (forceLatestPair || !dates.includes(prevBase)) {
+        baseDateFilter.value = defaultBase;
+      } else {
+        baseDateFilter.value = prevBase;
+      }
+    }
+
+    function buildJoinedRows() {
+      if (!rawPayload || !Array.isArray(rawPayload.master)) {
+        return { rows: [], targetDate: "-", baseDate: "-", reversed: false };
+      }
+      const daily = Array.isArray(rawPayload.daily) ? rawPayload.daily : [];
+      const dates = getDates(daily);
+      const targetDate = targetDateFilter.value || dates[dates.length - 1] || "-";
+      const targetIdx = dates.indexOf(targetDate);
+      const baseDate = baseDateFilter.value || (targetIdx > 0 ? dates[targetIdx - 1] : targetDate);
+      const baseIdx = dates.indexOf(baseDate);
+      const reversed = targetIdx >= 0 && baseIdx >= 0 && baseIdx > targetIdx;
+
+      const map = new Map();
+      for (const d of daily) {
+        const code = String(d.code || "").trim().toUpperCase();
+        map.set(`${d.date}|${code}`, d);
+      }
+
+      const rows = rawPayload.master.map(m => {
+        const code = String(m.code || "").trim().toUpperCase();
+        const cur = map.get(`${targetDate}|${code}`) || { success: 0, used: 0, cancelled: 0 };
+        const base = map.get(`${baseDate}|${code}`) || { success: 0, used: 0, cancelled: 0 };
+        const success = Number(cur.success || 0);
+        const used = Number(cur.used || 0);
+        const cancelled = Number(cur.cancelled || 0);
+        return {
+          ...m,
+          code,
+          success,
+          used,
+          cancelled,
+          delta: success - Number(base.success || 0),
+          deltaCancel: cancelled - Number(base.cancelled || 0)
+        };
+      });
+      return { rows, targetDate, baseDate, reversed };
+    }
+
+    function render() {
+      const { rows, targetDate, baseDate, reversed } = buildJoinedRows();
+      const selectedProv = provinceFilter.value;
+      const filtered = selectedProv === "ALL" ? rows : rows.filter(r => r.province === selectedProv);
+
+      rangeBanner.textContent = reversed
+        ? `ช่วงเปรียบเทียบ: ${baseDate} → ${targetDate} (หมายเหตุ: วันที่ฐานใหม่กว่าวันที่ปลาย ผลต่างจะเป็นค่าติดลบ)`
+        : `ช่วงเปรียบเทียบ: เทียบจาก ${baseDate} → ถึง ${targetDate}`;
+
+      const totSuccess = filtered.reduce((s, r) => s + r.success, 0);
+      const totDelta = filtered.reduce((s, r) => s + r.delta, 0);
+      const totCancel = filtered.reduce((s, r) => s + r.cancelled, 0);
+      const totUsed = filtered.reduce((s, r) => s + r.used, 0);
+      const cancelPct = (totSuccess + totCancel) > 0 ? ((totCancel / (totSuccess + totCancel)) * 100).toFixed(2) : "0.00";
+
+      document.getElementById("kpiTotal").textContent = fmt(totSuccess);
+      document.getElementById("kpiDateSub").textContent = `ข้อมูล ณ วันที่ ${targetDate}`;
+      const kpiDeltaEl = document.getElementById("kpiDelta");
+      kpiDeltaEl.textContent = fmtDelta(totDelta);
+      kpiDeltaEl.className = `value ${deltaClass(totDelta)}`;
+      document.getElementById("kpiPrevSub").textContent = `เทียบจากวันที่ ${baseDate}`;
+      document.getElementById("kpiCancel").textContent = fmt(totCancel);
+      document.getElementById("kpiCancelPct").textContent = `คิดเป็น ${cancelPct}% ของยอดรวม`;
+      document.getElementById("kpiUsed").textContent = fmt(totUsed);
+
+      const provOrder = ["นครราชสีมา", "บุรีรัมย์", "สุรินทร์", "ชัยภูมิ"];
+      const allSuccess = rows.reduce((s, r) => s + r.success, 0) || 1;
+      const provSummary = provOrder.map(p => {
+        const list = rows.filter(r => r.province === p);
+        const success = list.reduce((s, r) => s + r.success, 0);
+        const delta = list.reduce((s, r) => s + r.delta, 0);
+        const cancelled = list.reduce((s, r) => s + r.cancelled, 0);
+        const used = list.reduce((s, r) => s + r.used, 0);
+        return {
+          province: p, count: list.length, success, share: (success / allSuccess) * 100,
+          delta, cancelled, cancelPct: (success + cancelled) > 0 ? (cancelled / (success + cancelled)) * 100 : 0, used
+        };
+      });
+
+      document.getElementById("provCards").innerHTML = provSummary.map(p => `
+        <div class="prov-card">
+          <div class="top">
+            <span class="name">${p.province}</span>
+            <span class="share">${p.share.toFixed(1)}%</span>
+          </div>
+          <div class="big">${fmt(p.success)} <span class="${deltaClass(p.delta)}" style="font-size:0.82rem;">(${fmtDelta(p.delta)})</span></div>
+          <div class="bar-bg"><div class="bar-fill" style="width:${Math.min(100, p.share)}%"></div></div>
+          <div class="meta">
+            <span>${p.count} กฟฟ.</span>
+            <span>ยกเลิก ${fmt(p.cancelled)} (${p.cancelPct.toFixed(2)}%)</span>
+          </div>
+        </div>
+      `).join("");
+
+      document.getElementById("provinceBody").innerHTML = provSummary.map(p => `
+        <tr>
+          <td><strong>${p.province}</strong></td>
+          <td class="num">${fmt(p.count)}</td>
+          <td class="num">${fmt(p.success)}</td>
+          <td class="num">${p.share.toFixed(2)}%</td>
+          <td class="num ${deltaClass(p.delta)}">${fmtDelta(p.delta)}</td>
+          <td class="num neg">${fmt(p.cancelled)}</td>
+          <td class="num">${p.cancelPct.toFixed(2)}%</td>
+          <td class="num">${fmt(p.used)}</td>
+        </tr>
+      `).join("");
+
+      const top10 = [...filtered].sort((a, b) => b.success - a.success).slice(0, 10);
+      document.getElementById("topBody").innerHTML = top10.map((o, i) => `
+        <tr>
+          <td>${i + 1}</td>
+          <td>${o.name}<span class="badge ${o.size}">${o.size || ""}</span></td>
+          <td>${o.province}</td>
+          <td class="num"><strong>${fmt(o.success)}</strong></td>
+          <td class="num ${deltaClass(o.delta)}">${fmtDelta(o.delta)}</td>
+        </tr>
+      `).join("");
+
+      const maxVal = Math.max(...filtered.map(r => r.success), 1);
+      const treeTarget = selectedProv === "ALL" ? provOrder : [selectedProv];
+      document.getElementById("treeContainer").innerHTML = treeTarget.map(prov => {
+        const list = rows.filter(r => r.province === prov);
+        const provSum = list.reduce((s, r) => s + r.success, 0);
+        const rowsHtml = list.map(r => {
+          const isChild = r.parentSub && r.parentSub !== "-";
+          const pct = Math.max(2, Math.round((r.success / maxVal) * 100));
+          return `
+            <div class="tree-row ${isChild ? "child" : ""}">
+              <div>
+                ${isChild ? "└ " : ""}<strong>${r.name}</strong><span class="badge ${r.size}">${r.size || ""}</span>
+                <div class="mini-bar"><div style="width:${pct}%"></div></div>
+              </div>
+              <div class="num"><strong>${fmt(r.success)}</strong></div>
+              <div class="num ${deltaClass(r.delta)}">${fmtDelta(r.delta)}</div>
+              <div class="num neg">${fmt(r.cancelled)}</div>
+            </div>
+          `;
+        }).join("");
+
+        return `
+          <div class="tree-card">
+            <h3><span>${prov} (${list.length} แห่ง)</span><span>${fmt(provSum)}</span></h3>
+            ${rowsHtml || '<div style="color:#66607a;font-size:0.82rem;">ไม่มีข้อมูล</div>'}
+          </div>
+        `;
+      }).join("");
+    }
+
+    function applyData(json, label) {
+      if (!json || !Array.isArray(json.master)) {
+        statusText.textContent = "สถานะ: รูปแบบ JSON ไม่มีคีย์ master กรุณาตรวจสอบลิงก์ /exec";
+        return;
+      }
+      rawPayload = { ...json, daily: Array.isArray(json.daily) ? json.daily : [] };
+      populateDateSelectors(getDates(rawPayload.daily), false);
+      render();
+      statusText.textContent = `สถานะ: ${label} • พบข้อมูล ${rawPayload.master.length} กฟฟ. / ${rawPayload.daily.length} แถวประวัติ`;
+    }
+
+    function loadJsonp(url) {
+      return new Promise((resolve, reject) => {
+        const cbName = "peaCb_" + Date.now() + "_" + Math.floor(Math.random() * 1e6);
+        const script = document.createElement("script");
+        const timer = setTimeout(() => { cleanup(); reject(new Error("JSONP timeout")); }, 15000);
+        function cleanup() { clearTimeout(timer); delete window[cbName]; script.remove(); }
+        window[cbName] = (data) => { cleanup(); resolve(data); };
+        script.onerror = () => { cleanup(); reject(new Error("JSONP load failed")); };
+        const sep = url.includes("?") ? "&" : "?";
+        script.src = `${url}${sep}callback=${cbName}&t=${Date.now()}`;
+        document.body.appendChild(script);
+      });
+    }
+
+    async function syncFromApi() {
+      const url = apiInput.value.trim();
+      if (!url) return;
+      localStorage.setItem("pea3_api_url", url);
+      statusText.textContent = "สถานะ: กำลังดึงข้อมูลจาก Google Sheet...";
+      try {
+        const res = await fetch(`${url}${url.includes("?") ? "&" : "?"}t=${Date.now()}`, { cache: "no-store" });
+        const json = JSON.parse(await res.text());
+        applyData(json, "ซิงก์สำเร็จ (" + new Date().toLocaleTimeString("th-TH") + ")");
+      } catch {
+        try {
+          const json = await loadJsonp(url);
+          applyData(json, "ซิงก์สำเร็จผ่าน JSONP (" + new Date().toLocaleTimeString("th-TH") + ")");
+        } catch {
+          statusText.textContent = "สถานะ: ดึงข้อมูลไม่สำเร็จ — ตรวจสิทธิ์ Web App (/exec) หรือกด 'วาง JSON ด้วยตนเอง'";
+        }
+      }
+    }
+
+    document.getElementById("syncBtn").addEventListener("click", syncFromApi);
+    provinceFilter.addEventListener("change", render);
+    baseDateFilter.addEventListener("change", render);
+    targetDateFilter.addEventListener("change", render);
+    document.getElementById("latestPairBtn").addEventListener("click", () => {
+      if (!rawPayload) return;
+      populateDateSelectors(getDates(rawPayload.daily), true);
+      render();
+    });
+    document.getElementById("toggleManualBtn").addEventListener("click", () => {
+      document.getElementById("manualBox").classList.toggle("hidden");
+    });
+    document.getElementById("applyJsonBtn").addEventListener("click", () => {
+      try {
+        applyData(JSON.parse(document.getElementById("manualJson").value), "นำเข้า JSON ด้วยตนเองสำเร็จ");
+      } catch {
+        statusText.textContent = "สถานะ: รูปแบบ JSON ไม่ถูกต้อง";
+      }
+    });
+    document.getElementById("tabPage1").addEventListener("click", () => {
+      document.getElementById("page1").classList.remove("hidden");
+      document.getElementById("page2").classList.add("hidden");
+      document.getElementById("tabPage1").classList.add("active");
+      document.getElementById("tabPage2").classList.remove("active");
+    });
+    document.getElementById("tabPage2").addEventListener("click", () => {
+      document.getElementById("page2").classList.remove("hidden");
+      document.getElementById("page1").classList.add("hidden");
+      document.getElementById("tabPage2").classList.add("active");
+      document.getElementById("tabPage1").classList.remove("active");
+    });
+
+    syncFromApi();
+  </script>
+</body>
+</html>

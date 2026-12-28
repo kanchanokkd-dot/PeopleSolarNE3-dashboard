@@ -3,17 +3,21 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PEA Region 3 Registration Dashboard</title>
+  <title>PEA Region 3 Solar Registration Dashboard</title>
   <style>
     :root {
       --pea-purple: #5c2d91;
       --pea-purple-dark: #3e1b66;
       --pea-gold: #f5b800;
-      --bg: #f6f4fa;
+      --teal: #14b8a6;
+      --teal-soft: #ccfbf1;
+      --bg: #f4f3f8;
       --card: #ffffff;
       --text: #1f1b2e;
       --muted: #66607a;
       --border: #e4dff0;
+      --danger: #dc2626;
+      --success: #059669;
     }
     * { box-sizing: border-box; }
     body {
@@ -25,46 +29,147 @@
     header {
       background: linear-gradient(135deg, var(--pea-purple-dark), var(--pea-purple));
       color: #fff;
-      padding: 20px 24px;
+      padding: 16px 24px;
       border-bottom: 4px solid var(--pea-gold);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
     }
-    header h1 { margin: 0 0 6px; font-size: 1.35rem; }
-    header p { margin: 0; opacity: 0.9; font-size: 0.9rem; }
-    .container { max-width: 1120px; margin: 20px auto; padding: 0 16px 40px; }
+    header h1 { margin: 0 0 4px; font-size: 1.25rem; }
+    header p { margin: 0; opacity: 0.9; font-size: 0.85rem; }
+    .nav-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .nav-tabs button {
+      background: rgba(255,255,255,0.16);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.3);
+      padding: 8px 16px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.88rem;
+    }
+    .nav-tabs button.active {
+      background: var(--pea-gold);
+      color: var(--pea-purple-dark);
+      border-color: var(--pea-gold);
+    }
+    .container { max-width: 1280px; margin: 18px auto; padding: 0 16px 40px; }
     .toolbar {
       display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
       background: var(--card); border: 1px solid var(--border);
-      padding: 14px; border-radius: 12px; margin-bottom: 16px;
+      padding: 12px 14px; border-radius: 12px; margin-bottom: 16px;
     }
     .toolbar input, .toolbar select, .toolbar button {
-      padding: 9px 12px; border-radius: 8px; border: 1px solid var(--border); font-size: 0.9rem;
+      padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border); font-size: 0.88rem;
     }
-    .toolbar input { flex: 1 1 280px; }
+    .toolbar input { flex: 1 1 260px; }
     .btn-primary {
       background: var(--pea-purple); color: #fff; border: none; cursor: pointer; font-weight: 600;
     }
     .btn-primary:hover { background: var(--pea-purple-dark); }
     .btn-secondary { background: #fff; color: var(--pea-purple); cursor: pointer; font-weight: 600; }
+    .status { font-size: 0.82rem; color: var(--muted); width: 100%; }
     .kpis {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-      gap: 12px; margin-bottom: 18px;
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 12px; margin-bottom: 16px;
     }
     .kpi {
       background: var(--card); border: 1px solid var(--border);
       border-left: 5px solid var(--pea-purple); border-radius: 12px; padding: 14px 16px;
     }
-    .kpi .label { font-size: 0.82rem; color: var(--muted); }
-    .kpi .value { font-size: 1.65rem; font-weight: 700; margin-top: 4px; }
+    .kpi.teal { border-left-color: var(--teal); }
+    .kpi.gold { border-left-color: var(--pea-gold); }
+    .kpi.danger { border-left-color: var(--danger); }
+    .kpi .label { font-size: 0.8rem; color: var(--muted); }
+    .kpi .value { font-size: 1.55rem; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .kpi .sub { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+    .grid-page1 {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 900px) {
+      .grid-page1 { grid-template-columns: 1fr; }
+    }
     .panel {
       background: var(--card); border: 1px solid var(--border);
       border-radius: 12px; padding: 16px; margin-bottom: 16px;
     }
-    .panel h2 { margin: 0 0 12px; font-size: 1.05rem; color: var(--pea-purple-dark); }
-    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
-    th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; }
+    .panel h2 { margin: 0 0 12px; font-size: 1rem; color: var(--pea-purple-dark); }
+    .prov-cards {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    @media (max-width: 560px) {
+      .prov-cards { grid-template-columns: 1fr; }
+    }
+    .prov-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      background: #faf9fd;
+    }
+    .prov-card .top {
+      display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px;
+    }
+    .prov-card .name { font-weight: 700; color: var(--pea-purple-dark); }
+    .prov-card .share { font-size: 0.78rem; background: var(--teal-soft); color: #0f766e; padding: 2px 7px; border-radius: 999px; font-weight: 600; }
+    .prov-card .big { font-size: 1.35rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .prov-card .meta { font-size: 0.78rem; color: var(--muted); margin-top: 4px; display: flex; justify-content: space-between; }
+    .bar-bg { height: 7px; background: #e8e4f3; border-radius: 999px; overflow: hidden; margin-top: 8px; }
+    .bar-fill { height: 100%; background: var(--teal); border-radius: 999px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; }
     th { background: #faf8fe; color: var(--pea-purple-dark); }
-    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
-    .status { font-size: 0.85rem; color: var(--muted); margin-top: 8px; }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .badge {
+      display: inline-block; padding: 1px 6px; border-radius: 4px;
+      font-size: 0.72rem; font-weight: 700; background: #ede9fe; color: var(--pea-purple-dark); margin-left: 4px;
+    }
+    .badge.L { background: #fef3c7; color: #92400e; }
+    .badge.M { background: #dbeafe; color: #1e40af; }
+    .badge.S { background: #dcfce7; color: #166534; }
+    .badge.XS { background: #f3f4f6; color: #4b5563; }
+    .pos { color: var(--success); font-weight: 600; }
+    .neg { color: var(--danger); }
+    /* Page 2 Tree layout */
+    .tree-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    @media (max-width: 1100px) { .tree-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 720px) { .tree-grid { grid-template-columns: 1fr; } }
+    .tree-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px 14px;
+    }
+    .tree-card h3 {
+      margin: 0 0 8px; padding-bottom: 6px; border-bottom: 2px solid var(--pea-gold);
+      font-size: 0.96rem; color: var(--pea-purple-dark);
+      display: flex; justify-content: space-between;
+    }
+    .tree-row {
+      display: grid;
+      grid-template-columns: 1fr 56px 46px 38px;
+      gap: 6px;
+      align-items: center;
+      padding: 4px 0;
+      border-bottom: 1px dashed #ece8f5;
+      font-size: 0.8rem;
+    }
+    .tree-row.child { padding-left: 12px; color: #373049; }
+    .tree-row .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .mini-bar { height: 4px; background: #ede9fe; border-radius: 4px; margin-top: 2px; overflow: hidden; }
+    .mini-bar > div { height: 100%; background: var(--teal); }
     textarea {
       width: 100%; min-height: 110px; margin-top: 10px; padding: 10px;
       border-radius: 8px; border: 1px solid var(--border); font-family: monospace; font-size: 0.82rem;
@@ -74,8 +179,14 @@
 </head>
 <body>
   <header>
-    <h1>PEA Region 3 Dashboard — การไฟฟ้าส่วนภูมิภาค เขต 3</h1>
-    <p>สรุปยอดลงทะเบียน 4 จังหวัด (86 กฟฟ.) • นครราชสีมา • บุรีรัมย์ • สุรินทร์ • ชัยภูมิ</p>
+    <div>
+      <h1>PEA Region 3 Solar Dashboard — กฟฉ.3</h1>
+      <p>สรุปยอดลงทะเบียนโครงการโซลาร์ภาคประชาชน • นครราชสีมา • บุรีรัมย์ • สุรินทร์ • ชัยภูมิ (86 กฟฟ.)</p>
+    </div>
+    <div class="nav-tabs">
+      <button id="tabPage1" class="active" type="button">หน้า 1: ภาพรวม กฟฉ.3</button>
+      <button id="tabPage2" type="button">หน้า 2: โครงสร้าง กฟฟ. แม่–ลูก (86 แห่ง)</button>
+    </div>
   </header>
 
   <main class="container">
@@ -84,85 +195,95 @@
         value="https://script.google.com/macros/s/AKfycbz4Ei5FkfVoqnbT8XNK604U2DuZA70Umza_k2O5HXuji8uEWMRaCz2poi9V6UNlzQ_T/exec"
         placeholder="วาง Apps Script Web App URL (/exec)" />
       <select id="provinceFilter">
-        <option value="ALL">ทุกจังหวัด (4 จังหวัด)</option>
+        <option value="ALL">ทุกจังหวัด (4 จังหวัด • 86 แห่ง)</option>
         <option value="นครราชสีมา">นครราชสีมา (37)</option>
         <option value="บุรีรัมย์">บุรีรัมย์ (18)</option>
         <option value="สุรินทร์">สุรินทร์ (16)</option>
         <option value="ชัยภูมิ">ชัยภูมิ (15)</option>
       </select>
+      <select id="dateFilter"></select>
       <button class="btn-primary" id="syncBtn" type="button">🔄 ซิงก์ Google Sheet</button>
       <button class="btn-secondary" id="toggleManualBtn" type="button">วาง JSON ด้วยตนเอง</button>
-      <div id="statusText" class="status" style="width:100%;margin:0;">สถานะ: พร้อมใช้งาน (ข้อมูลอ้างอิง 28 ธ.ค. 2569)</div>
+      <div id="statusText" class="status">สถานะ: กำลังเตรียมข้อมูล...</div>
     </div>
 
     <div id="manualBox" class="panel hidden">
-      <h2>นำเข้า JSON ด้วยตนเอง (กรณีเบราว์เซอร์หรือเครือข่ายบล็อก CORS)</h2>
-      <textarea id="manualJson" placeholder='วางข้อความ JSON ที่ได้จากลิงก์ /exec ที่นี่'></textarea>
+      <h2>นำเข้า JSON ด้วยตนเอง (กรณีเบราว์เซอร์บล็อก CORS)</h2>
+      <textarea id="manualJson" placeholder='วาง JSON จากลิงก์ /exec ที่นี่'></textarea>
       <div style="margin-top:8px;">
         <button class="btn-primary" id="applyJsonBtn" type="button">นำเข้าข้อมูล JSON</button>
       </div>
     </div>
 
-    <section class="kpis">
-      <div class="kpi"><div class="label">ยอดลงทะเบียนรวม</div><div class="value" id="kpiTotal">17,184</div></div>
-      <div class="kpi"><div class="label">เพิ่มขึ้น (Δ)</div><div class="value" id="kpiDelta">+4,730</div></div>
-      <div class="kpi"><div class="label">ยกเลิก</div><div class="value" id="kpiCancel">100</div></div>
-      <div class="kpi"><div class="label">ใช้งานแล้ว</div><div class="value" id="kpiUsed">0</div></div>
-    </section>
+    <!-- PAGE 1 -->
+    <div id="page1">
+      <section class="kpis">
+        <div class="kpi"><div class="label">ลงทะเบียนสำเร็จสะสม</div><div class="value" id="kpiTotal">-</div><div class="sub" id="kpiDateSub">-</div></div>
+        <div class="kpi teal"><div class="label">เพิ่มขึ้นจากรอบก่อน (Δ)</div><div class="value" id="kpiDelta">-</div><div class="sub" id="kpiPrevSub">-</div></div>
+        <div class="kpi danger"><div class="label">ยกเลิกสะสม</div><div class="value" id="kpiCancel">-</div><div class="sub" id="kpiCancelPct">-</div></div>
+        <div class="kpi gold"><div class="label">ใช้สิทธิ์แล้ว</div><div class="value" id="kpiUsed">-</div><div class="sub">86 กฟฟ. ใน กฟฉ.3</div></div>
+      </section>
 
-    <section class="panel">
-      <h2>สรุปรายจังหวัด</h2>
-      <table>
-        <thead>
-          <tr>
-            <th>จังหวัด</th>
-            <th class="num">จำนวน กฟฟ.</th>
-            <th class="num">ลงทะเบียนรวม</th>
-            <th class="num">เพิ่มขึ้น</th>
-            <th class="num">ยกเลิก</th>
-            <th class="num">ใช้งานแล้ว</th>
-          </tr>
-        </thead>
-        <tbody id="provinceBody"></tbody>
-      </table>
-    </section>
+      <div class="grid-page1">
+        <section class="panel" style="margin-bottom:0;">
+          <h2>สรุป 4 จังหวัดพื้นที่ กฟฉ.3</h2>
+          <div id="provCards" class="prov-cards"></div>
+        </section>
 
-    <section class="panel">
-      <h2>รายละเอียดรายสำนักงาน / รายการ</h2>
-      <table>
-        <thead>
-          <tr>
-            <th>หน่วยงาน / รายการ</th>
-            <th>จังหวัด</th>
-            <th class="num">ลงทะเบียนรวม</th>
-            <th class="num">เพิ่มขึ้น</th>
-            <th class="num">ยกเลิก</th>
-            <th class="num">ใช้งานแล้ว</th>
-          </tr>
-        </thead>
-        <tbody id="officesBody"></tbody>
-      </table>
-    </section>
+        <section class="panel" style="margin-bottom:0;">
+          <h2>Top 10 กฟฟ. สูงสุด (กฟฉ.3)</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>การไฟฟ้า</th>
+                <th>จังหวัด</th>
+                <th class="num">สะสม</th>
+                <th class="num">+เพิ่ม</th>
+              </tr>
+            </thead>
+            <tbody id="topBody"></tbody>
+          </table>
+        </section>
+      </div>
+
+      <section class="panel" style="margin-top:16px;">
+        <h2>ตารางรายละเอียดรายจังหวัด</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>จังหวัด</th>
+              <th class="num">จำนวน กฟฟ.</th>
+              <th class="num">สำเร็จสะสม</th>
+              <th class="num">สัดส่วน</th>
+              <th class="num">+เพิ่ม</th>
+              <th class="num">ยกเลิก</th>
+              <th class="num">% ยกเลิก</th>
+              <th class="num">ใช้สิทธิ์แล้ว</th>
+            </tr>
+          </thead>
+          <tbody id="provinceBody"></tbody>
+        </table>
+      </section>
+    </div>
+
+    <!-- PAGE 2 -->
+    <div id="page2" class="hidden">
+      <section class="panel">
+        <h2>โครงสร้าง กฟฟ. แม่–ลูก (└) เรียงตามจังหวัดและสายงาน • แสดง: สะสม | +เพิ่ม | ยกเลิก</h2>
+        <div id="treeContainer" class="tree-grid"></div>
+      </section>
+    </div>
   </main>
 
   <script>
     const DEFAULT_URL = "https://script.google.com/macros/s/AKfycbz4Ei5FkfVoqnbT8XNK604U2DuZA70Umza_k2O5HXuji8uEWMRaCz2poi9V6UNlzQ_T/exec";
-    const FALLBACK_DATA = {
-      meta: { date: "2026-12-28", total: 17184, delta: 4730, cancel: 100, used: 0 },
-      provinces: [
-        { province: "นครราชสีมา", offices: 37, total: 0, delta: 0, cancel: 0, used: 0 },
-        { province: "บุรีรัมย์", offices: 18, total: 0, delta: 0, cancel: 0, used: 0 },
-        { province: "สุรินทร์", offices: 16, total: 0, delta: 0, cancel: 0, used: 0 },
-        { province: "ชัยภูมิ", offices: 15, total: 0, delta: 0, cancel: 0, used: 0 }
-      ],
-      offices: []
-    };
-
     const apiInput = document.getElementById("apiUrl");
     const provinceFilter = document.getElementById("provinceFilter");
+    const dateFilter = document.getElementById("dateFilter");
     const statusText = document.getElementById("statusText");
-    let currentData = FALLBACK_DATA;
 
+    let rawPayload = null;
     apiInput.value = localStorage.getItem("pea3_api_url") || DEFAULT_URL;
 
     function fmt(n) {
@@ -170,76 +291,174 @@
       return Number.isFinite(num) ? num.toLocaleString("th-TH") : "0";
     }
 
-    function normalizePayload(raw) {
-      if (!raw || typeof raw !== "object") return FALLBACK_DATA;
-      const provinces = Array.isArray(raw.provinces) ? raw.provinces : FALLBACK_DATA.provinces;
-      const offices = Array.isArray(raw.offices) ? raw.offices : [];
-      const meta = raw.meta || {};
-      return {
-        meta: {
-          date: meta.date || "ล่าสุด",
-          total: meta.total ?? FALLBACK_DATA.meta.total,
-          delta: meta.delta ?? FALLBACK_DATA.meta.delta,
-          cancel: meta.cancel ?? FALLBACK_DATA.meta.cancel,
-          used: meta.used ?? FALLBACK_DATA.meta.used
-        },
-        provinces,
-        offices
-      };
+    function shortName(s) {
+      return String(s || "").replace(/^การไฟฟ้า(ส่วนภูมิภาค)?(จังหวัด|อำเภอ|กิ่งอำเภอ|ตำบล|สาขาบ้าน)?/, "").trim() || s;
+    }
+
+    function getDates(daily) {
+      return [...new Set((daily || []).map(d => d.date).filter(Boolean))].sort();
+    }
+
+    function populateDates(dates) {
+      const prevVal = dateFilter.value;
+      dateFilter.innerHTML = dates.slice().reverse().map(d => `<option value="${d}">วันที่ ${d}</option>`).join("");
+      if (dates.includes(prevVal)) dateFilter.value = prevVal;
+      else if (dates.length) dateFilter.value = dates[dates.length - 1];
+    }
+
+    function buildJoinedRows() {
+      if (!rawPayload || !Array.isArray(rawPayload.master)) return { rows: [], latestDate: "-", prevDate: "-" };
+      const daily = Array.isArray(rawPayload.daily) ? rawPayload.daily : [];
+      const dates = getDates(daily);
+      const latestDate = dateFilter.value || dates[dates.length - 1] || "-";
+      const idx = dates.indexOf(latestDate);
+      const prevDate = idx > 0 ? dates[idx - 1] : latestDate;
+
+      const map = new Map();
+      for (const d of daily) {
+        const code = String(d.code || "").trim().toUpperCase();
+        map.set(`${d.date}|${code}`, d);
+      }
+
+      const rows = rawPayload.master.map(m => {
+        const code = String(m.code || "").trim().toUpperCase();
+        const cur = map.get(`${latestDate}|${code}`) || { success: 0, used: 0, cancelled: 0 };
+        const prev = map.get(`${prevDate}|${code}`) || cur;
+        return {
+          ...m,
+          code,
+          success: Number(cur.success || 0),
+          used: Number(cur.used || 0),
+          cancelled: Number(cur.cancelled || 0),
+          delta: Number(cur.success || 0) - Number(prev.success || 0),
+          deltaCancel: Number(cur.cancelled || 0) - Number(prev.cancelled || 0)
+        };
+      });
+
+      return { rows, latestDate, prevDate };
     }
 
     function render() {
-      const selected = provinceFilter.value;
-      const provRows = selected === "ALL"
-        ? currentData.provinces
-        : currentData.provinces.filter(p => p.province === selected);
-      const offRows = selected === "ALL"
-        ? currentData.offices
-        : currentData.offices.filter(o => o.province === selected);
+      const { rows, latestDate, prevDate } = buildJoinedRows();
+      const selectedProv = provinceFilter.value;
+      const filtered = selectedProv === "ALL" ? rows : rows.filter(r => r.province === selectedProv);
 
-      const hasProvTotals = currentData.provinces.some(p => Number(p.total || 0) > 0);
-      if (selected === "ALL" && !hasProvTotals) {
-        document.getElementById("kpiTotal").textContent = fmt(currentData.meta.total);
-        document.getElementById("kpiDelta").textContent = "+" + fmt(currentData.meta.delta);
-        document.getElementById("kpiCancel").textContent = fmt(currentData.meta.cancel);
-        document.getElementById("kpiUsed").textContent = fmt(currentData.meta.used);
-      } else {
-        const sum = provRows.reduce((acc, r) => {
-          acc.total += Number(r.total || 0);
-          acc.delta += Number(r.delta || 0);
-          acc.cancel += Number(r.cancel || 0);
-          acc.used += Number(r.used || 0);
-          return acc;
-        }, { total: 0, delta: 0, cancel: 0, used: 0 });
-        document.getElementById("kpiTotal").textContent = fmt(sum.total);
-        document.getElementById("kpiDelta").textContent = "+" + fmt(sum.delta);
-        document.getElementById("kpiCancel").textContent = fmt(sum.cancel);
-        document.getElementById("kpiUsed").textContent = fmt(sum.used);
-      }
+      const totSuccess = filtered.reduce((s, r) => s + r.success, 0);
+      const totDelta = filtered.reduce((s, r) => s + r.delta, 0);
+      const totCancel = filtered.reduce((s, r) => s + r.cancelled, 0);
+      const totUsed = filtered.reduce((s, r) => s + r.used, 0);
+      const cancelPct = (totSuccess + totCancel) > 0 ? ((totCancel / (totSuccess + totCancel)) * 100).toFixed(2) : "0.00";
 
-      document.getElementById("provinceBody").innerHTML = provRows.map(r => `
+      document.getElementById("kpiTotal").textContent = fmt(totSuccess);
+      document.getElementById("kpiDateSub").textContent = `ข้อมูล ณ วันที่ ${latestDate}`;
+      document.getElementById("kpiDelta").textContent = (totDelta >= 0 ? "+" : "") + fmt(totDelta);
+      document.getElementById("kpiPrevSub").textContent = `เทียบกับ ${prevDate}`;
+      document.getElementById("kpiCancel").textContent = fmt(totCancel);
+      document.getElementById("kpiCancelPct").textContent = `คิดเป็น ${cancelPct}% ของยอดรวม`;
+      document.getElementById("kpiUsed").textContent = fmt(totUsed);
+
+      // Summary by province (4 provinces)
+      const provOrder = ["นครราชสีมา", "บุรีรัมย์", "สุรินทร์", "ชัยภูมิ"];
+      const allSuccess = rows.reduce((s, r) => s + r.success, 0) || 1;
+      const provSummary = provOrder.map(p => {
+        const list = rows.filter(r => r.province === p);
+        const success = list.reduce((s, r) => s + r.success, 0);
+        const delta = list.reduce((s, r) => s + r.delta, 0);
+        const cancelled = list.reduce((s, r) => s + r.cancelled, 0);
+        const used = list.reduce((s, r) => s + r.used, 0);
+        return {
+          province: p,
+          count: list.length,
+          success,
+          share: (success / allSuccess) * 100,
+          delta,
+          cancelled,
+          cancelPct: (success + cancelled) > 0 ? (cancelled / (success + cancelled)) * 100 : 0,
+          used
+        };
+      });
+
+      document.getElementById("provCards").innerHTML = provSummary.map(p => `
+        <div class="prov-card">
+          <div class="top">
+            <span class="name">${p.province}</span>
+            <span class="share">${p.share.toFixed(1)}%</span>
+          </div>
+          <div class="big">${fmt(p.success)} <span style="font-size:0.8rem;font-weight:600;color:#059669;">(+${fmt(p.delta)})</span></div>
+          <div class="bar-bg"><div class="bar-fill" style="width:${Math.min(100, p.share)}%"></div></div>
+          <div class="meta">
+            <span>${p.count} กฟฟ.</span>
+            <span>ยกเลิก ${fmt(p.cancelled)} (${p.cancelPct.toFixed(2)}%)</span>
+          </div>
+        </div>
+      `).join("");
+
+      document.getElementById("provinceBody").innerHTML = provSummary.map(p => `
         <tr>
-          <td>${r.province || "-"}</td>
-          <td class="num">${fmt(r.offices)}</td>
-          <td class="num">${fmt(r.total)}</td>
-          <td class="num">${fmt(r.delta)}</td>
-          <td class="num">${fmt(r.cancel)}</td>
-          <td class="num">${fmt(r.used)}</td>
+          <td><strong>${p.province}</strong></td>
+          <td class="num">${fmt(p.count)}</td>
+          <td class="num">${fmt(p.success)}</td>
+          <td class="num">${p.share.toFixed(2)}%</td>
+          <td class="num pos">+${fmt(p.delta)}</td>
+          <td class="num neg">${fmt(p.cancelled)}</td>
+          <td class="num">${p.cancelPct.toFixed(2)}%</td>
+          <td class="num">${fmt(p.used)}</td>
         </tr>
       `).join("");
 
-      document.getElementById("officesBody").innerHTML = offRows.length
-        ? offRows.map(o => `
-          <tr>
-            <td>${o.name || o.office || "-"}</td>
-            <td>${o.province || "-"}</td>
-            <td class="num">${fmt(o.total)}</td>
-            <td class="num">${fmt(o.delta)}</td>
-            <td class="num">${fmt(o.cancel)}</td>
-            <td class="num">${fmt(o.used)}</td>
-          </tr>
-        `).join("")
-        : `<tr><td colspan="6" style="color:#66607a;">รอข้อมูลรายสำนักงานจาก API หรือวาง JSON ด้วยตนเอง</td></tr>`;
+      // Top 10
+      const top10 = [...filtered].sort((a, b) => b.success - a.success).slice(0, 10);
+      document.getElementById("topBody").innerHTML = top10.map((o, i) => `
+        <tr>
+          <td>${i + 1}</td>
+          <td>${o.name}<span class="badge ${o.size}">${o.size || ""}</span></td>
+          <td>${o.province}</td>
+          <td class="num"><strong>${fmt(o.success)}</strong></td>
+          <td class="num pos">+${fmt(o.delta)}</td>
+        </tr>
+      `).join("");
+
+      // Page 2 Tree Layout
+      const maxVal = Math.max(...filtered.map(r => r.success), 1);
+      const treeTarget = selectedProv === "ALL" ? provOrder : [selectedProv];
+      document.getElementById("treeContainer").innerHTML = treeTarget.map(prov => {
+        const list = rows.filter(r => r.province === prov);
+        const provSum = list.reduce((s, r) => s + r.success, 0);
+        const rowsHtml = list.map(r => {
+          const isChild = r.parentSub && r.parentSub !== "-";
+          const pct = Math.max(2, Math.round((r.success / maxVal) * 100));
+          return `
+            <div class="tree-row ${isChild ? "child" : ""}">
+              <div>
+                ${isChild ? "└ " : ""}<strong>${r.name}</strong><span class="badge ${r.size}">${r.size || ""}</span>
+                <div class="mini-bar"><div style="width:${pct}%"></div></div>
+              </div>
+              <div class="num"><strong>${fmt(r.success)}</strong></div>
+              <div class="num pos">+${fmt(r.delta)}</div>
+              <div class="num neg">${fmt(r.cancelled)}</div>
+            </div>
+          `;
+        }).join("");
+
+        return `
+          <div class="tree-card">
+            <h3><span>${prov} (${list.length} แห่ง)</span><span>${fmt(provSum)}</span></h3>
+            ${rowsHtml || '<div style="color:#66607a;font-size:0.82rem;">ไม่มีข้อมูล</div>'}
+          </div>
+        `;
+      }).join("");
+    }
+
+    function applyData(json, label) {
+      if (!json || !Array.isArray(json.master)) {
+        statusText.textContent = "สถานะ: รูปแบบ JSON ไม่มีคีย์ master กรุณาตรวจสอบลิงก์ /exec";
+        return;
+      }
+      rawPayload = json;
+      const dates = getDates(json.daily);
+      populateDates(dates);
+      render();
+      statusText.textContent = `สถานะ: ${label} • พบข้อมูล ${json.master.length} กฟฟ. / ${(json.daily || []).length} แถวประวัติ`;
     }
 
     async function syncFromApi() {
@@ -248,34 +467,43 @@
       localStorage.setItem("pea3_api_url", url);
       statusText.textContent = "สถานะ: กำลังดึงข้อมูลจาก Google Sheet...";
       try {
-        const res = await fetch(url, { cache: "no-store" });
+        const res = await fetch(`${url}${url.includes("?") ? "&" : "?"}t=${Date.now()}`, { cache: "no-store" });
         if (!res.ok) throw new Error("HTTP " + res.status);
         const json = await res.json();
-        currentData = normalizePayload(json);
-        render();
-        statusText.textContent = "สถานะ: ซิงก์สำเร็จ (" + new Date().toLocaleTimeString("th-TH") + ")";
+        applyData(json, "ซิงก์สำเร็จ (" + new Date().toLocaleTimeString("th-TH") + ")");
       } catch (err) {
-        statusText.textContent = "สถานะ: ดึงตรงไม่สำเร็จ (" + err.message + ") — ลองกด 'วาง JSON ด้วยตนเอง'";
+        statusText.textContent = "สถานะ: ดึงตรงไม่สำเร็จ (" + err.message + ") — กด 'วาง JSON ด้วยตนเอง' เพื่อวางข้อมูลจาก /exec ได้ทันที";
       }
     }
 
+    // Events
     document.getElementById("syncBtn").addEventListener("click", syncFromApi);
     provinceFilter.addEventListener("change", render);
+    dateFilter.addEventListener("change", render);
     document.getElementById("toggleManualBtn").addEventListener("click", () => {
       document.getElementById("manualBox").classList.toggle("hidden");
     });
     document.getElementById("applyJsonBtn").addEventListener("click", () => {
       try {
         const parsed = JSON.parse(document.getElementById("manualJson").value);
-        currentData = normalizePayload(parsed);
-        render();
-        statusText.textContent = "สถานะ: นำเข้า JSON สำเร็จ";
+        applyData(parsed, "นำเข้า JSON ด้วยตนเองสำเร็จ");
       } catch {
         statusText.textContent = "สถานะ: รูปแบบ JSON ไม่ถูกต้อง";
       }
     });
+    document.getElementById("tabPage1").addEventListener("click", () => {
+      document.getElementById("page1").classList.remove("hidden");
+      document.getElementById("page2").classList.add("hidden");
+      document.getElementById("tabPage1").classList.add("active");
+      document.getElementById("tabPage2").classList.remove("active");
+    });
+    document.getElementById("tabPage2").addEventListener("click", () => {
+      document.getElementById("page2").classList.remove("hidden");
+      document.getElementById("page1").classList.add("hidden");
+      document.getElementById("tabPage2").classList.add("active");
+      document.getElementById("tabPage1").classList.remove("active");
+    });
 
-    render();
     syncFromApi();
   </script>
 </body>

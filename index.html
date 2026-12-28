@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PEA Region 3 Registration Dashboard</title>
+  <style>
+    :root {
+      --pea-purple: #5c2d91;
+      --pea-purple-dark: #3e1b66;
+      --pea-gold: #f5b800;
+      --bg: #f6f4fa;
+      --card: #ffffff;
+      --text: #1f1b2e;
+      --muted: #66607a;
+      --border: #e4dff0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    header {
+      background: linear-gradient(135deg, var(--pea-purple-dark), var(--pea-purple));
+      color: #fff;
+      padding: 20px 24px;
+      border-bottom: 4px solid var(--pea-gold);
+    }
+    header h1 { margin: 0 0 6px; font-size: 1.35rem; }
+    header p { margin: 0; opacity: 0.9; font-size: 0.9rem; }
+    .container { max-width: 1120px; margin: 20px auto; padding: 0 16px 40px; }
+    .toolbar {
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+      background: var(--card); border: 1px solid var(--border);
+      padding: 14px; border-radius: 12px; margin-bottom: 16px;
+    }
+    .toolbar input, .toolbar select, .toolbar button {
+      padding: 9px 12px; border-radius: 8px; border: 1px solid var(--border); font-size: 0.9rem;
+    }
+    .toolbar input { flex: 1 1 280px; }
+    .btn-primary {
+      background: var(--pea-purple); color: #fff; border: none; cursor: pointer; font-weight: 600;
+    }
+    .btn-primary:hover { background: var(--pea-purple-dark); }
+    .btn-secondary { background: #fff; color: var(--pea-purple); cursor: pointer; font-weight: 600; }
+    .kpis {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px; margin-bottom: 18px;
+    }
+    .kpi {
+      background: var(--card); border: 1px solid var(--border);
+      border-left: 5px solid var(--pea-purple); border-radius: 12px; padding: 14px 16px;
+    }
+    .kpi .label { font-size: 0.82rem; color: var(--muted); }
+    .kpi .value { font-size: 1.65rem; font-weight: 700; margin-top: 4px; }
+    .panel {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 16px; margin-bottom: 16px;
+    }
+    .panel h2 { margin: 0 0 12px; font-size: 1.05rem; color: var(--pea-purple-dark); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { background: #faf8fe; color: var(--pea-purple-dark); }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    .status { font-size: 0.85rem; color: var(--muted); margin-top: 8px; }
+    textarea {
+      width: 100%; min-height: 110px; margin-top: 10px; padding: 10px;
+      border-radius: 8px; border: 1px solid var(--border); font-family: monospace; font-size: 0.82rem;
+    }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>PEA Region 3 Dashboard — การไฟฟ้าส่วนภูมิภาค เขต 3</h1>
+    <p>สรุปยอดลงทะเบียน 4 จังหวัด (86 กฟฟ.) • นครราชสีมา • บุรีรัมย์ • สุรินทร์ • ชัยภูมิ</p>
+  </header>
+
+  <main class="container">
+    <div class="toolbar">
+      <input id="apiUrl" type="url"
+        value="https://script.google.com/macros/s/AKfycbz4Ei5FkfVoqnbT8XNK604U2DuZA70Umza_k2O5HXuji8uEWMRaCz2poi9V6UNlzQ_T/exec"
+        placeholder="วาง Apps Script Web App URL (/exec)" />
+      <select id="provinceFilter">
+        <option value="ALL">ทุกจังหวัด (4 จังหวัด)</option>
+        <option value="นครราชสีมา">นครราชสีมา (37)</option>
+        <option value="บุรีรัมย์">บุรีรัมย์ (18)</option>
+        <option value="สุรินทร์">สุรินทร์ (16)</option>
+        <option value="ชัยภูมิ">ชัยภูมิ (15)</option>
+      </select>
+      <button class="btn-primary" id="syncBtn" type="button">🔄 ซิงก์ Google Sheet</button>
+      <button class="btn-secondary" id="toggleManualBtn" type="button">วาง JSON ด้วยตนเอง</button>
+      <div id="statusText" class="status" style="width:100%;margin:0;">สถานะ: พร้อมใช้งาน (ข้อมูลอ้างอิง 28 ธ.ค. 2569)</div>
+    </div>
+
+    <div id="manualBox" class="panel hidden">
+      <h2>นำเข้า JSON ด้วยตนเอง (กรณีเบราว์เซอร์หรือเครือข่ายบล็อก CORS)</h2>
+      <textarea id="manualJson" placeholder='วางข้อความ JSON ที่ได้จากลิงก์ /exec ที่นี่'></textarea>
+      <div style="margin-top:8px;">
+        <button class="btn-primary" id="applyJsonBtn" type="button">นำเข้าข้อมูล JSON</button>
+      </div>
+    </div>
+
+    <section class="kpis">
+      <div class="kpi"><div class="label">ยอดลงทะเบียนรวม</div><div class="value" id="kpiTotal">17,184</div></div>
+      <div class="kpi"><div class="label">เพิ่มขึ้น (Δ)</div><div class="value" id="kpiDelta">+4,730</div></div>
+      <div class="kpi"><div class="label">ยกเลิก</div><div class="value" id="kpiCancel">100</div></div>
+      <div class="kpi"><div class="label">ใช้งานแล้ว</div><div class="value" id="kpiUsed">0</div></div>
+    </section>
+
+    <section class="panel">
+      <h2>สรุปรายจังหวัด</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>จังหวัด</th>
+            <th class="num">จำนวน กฟฟ.</th>
+            <th class="num">ลงทะเบียนรวม</th>
+            <th class="num">เพิ่มขึ้น</th>
+            <th class="num">ยกเลิก</th>
+            <th class="num">ใช้งานแล้ว</th>
+          </tr>
+        </thead>
+        <tbody id="provinceBody"></tbody>
+      </table>
+    </section>
+
+    <section class="panel">
+      <h2>รายละเอียดรายสำนักงาน / รายการ</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>หน่วยงาน / รายการ</th>
+            <th>จังหวัด</th>
+            <th class="num">ลงทะเบียนรวม</th>
+            <th class="num">เพิ่มขึ้น</th>
+            <th class="num">ยกเลิก</th>
+            <th class="num">ใช้งานแล้ว</th>
+          </tr>
+        </thead>
+        <tbody id="officesBody"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <script>
+    const DEFAULT_URL = "https://script.google.com/macros/s/AKfycbz4Ei5FkfVoqnbT8XNK604U2DuZA70Umza_k2O5HXuji8uEWMRaCz2poi9V6UNlzQ_T/exec";
+    const FALLBACK_DATA = {
+      meta: { date: "2026-12-28", total: 17184, delta: 4730, cancel: 100, used: 0 },
+      provinces: [
+        { province: "นครราชสีมา", offices: 37, total: 0, delta: 0, cancel: 0, used: 0 },
+        { province: "บุรีรัมย์", offices: 18, total: 0, delta: 0, cancel: 0, used: 0 },
+        { province: "สุรินทร์", offices: 16, total: 0, delta: 0, cancel: 0, used: 0 },
+        { province: "ชัยภูมิ", offices: 15, total: 0, delta: 0, cancel: 0, used: 0 }
+      ],
+      offices: []
+    };
+
+    const apiInput = document.getElementById("apiUrl");
+    const provinceFilter = document.getElementById("provinceFilter");
+    const statusText = document.getElementById("statusText");
+    let currentData = FALLBACK_DATA;
+
+    apiInput.value = localStorage.getItem("pea3_api_url") || DEFAULT_URL;
+
+    function fmt(n) {
+      const num = Number(n || 0);
+      return Number.isFinite(num) ? num.toLocaleString("th-TH") : "0";
+    }
+
+    function normalizePayload(raw) {
+      if (!raw || typeof raw !== "object") return FALLBACK_DATA;
+      const provinces = Array.isArray(raw.provinces) ? raw.provinces : FALLBACK_DATA.provinces;
+      const offices = Array.isArray(raw.offices) ? raw.offices : [];
+      const meta = raw.meta || {};
+      return {
+        meta: {
+          date: meta.date || "ล่าสุด",
+          total: meta.total ?? FALLBACK_DATA.meta.total,
+          delta: meta.delta ?? FALLBACK_DATA.meta.delta,
+          cancel: meta.cancel ?? FALLBACK_DATA.meta.cancel,
+          used: meta.used ?? FALLBACK_DATA.meta.used
+        },
+        provinces,
+        offices
+      };
+    }
+
+    function render() {
+      const selected = provinceFilter.value;
+      const provRows = selected === "ALL"
+        ? currentData.provinces
+        : currentData.provinces.filter(p => p.province === selected);
+      const offRows = selected === "ALL"
+        ? currentData.offices
+        : currentData.offices.filter(o => o.province === selected);
+
+      const hasProvTotals = currentData.provinces.some(p => Number(p.total || 0) > 0);
+      if (selected === "ALL" && !hasProvTotals) {
+        document.getElementById("kpiTotal").textContent = fmt(currentData.meta.total);
+        document.getElementById("kpiDelta").textContent = "+" + fmt(currentData.meta.delta);
+        document.getElementById("kpiCancel").textContent = fmt(currentData.meta.cancel);
+        document.getElementById("kpiUsed").textContent = fmt(currentData.meta.used);
+      } else {
+        const sum = provRows.reduce((acc, r) => {
+          acc.total += Number(r.total || 0);
+          acc.delta += Number(r.delta || 0);
+          acc.cancel += Number(r.cancel || 0);
+          acc.used += Number(r.used || 0);
+          return acc;
+        }, { total: 0, delta: 0, cancel: 0, used: 0 });
+        document.getElementById("kpiTotal").textContent = fmt(sum.total);
+        document.getElementById("kpiDelta").textContent = "+" + fmt(sum.delta);
+        document.getElementById("kpiCancel").textContent = fmt(sum.cancel);
+        document.getElementById("kpiUsed").textContent = fmt(sum.used);
+      }
+
+      document.getElementById("provinceBody").innerHTML = provRows.map(r => `
+        <tr>
+          <td>${r.province || "-"}</td>
+          <td class="num">${fmt(r.offices)}</td>
+          <td class="num">${fmt(r.total)}</td>
+          <td class="num">${fmt(r.delta)}</td>
+          <td class="num">${fmt(r.cancel)}</td>
+          <td class="num">${fmt(r.used)}</td>
+        </tr>
+      `).join("");
+
+      document.getElementById("officesBody").innerHTML = offRows.length
+        ? offRows.map(o => `
+          <tr>
+            <td>${o.name || o.office || "-"}</td>
+            <td>${o.province || "-"}</td>
+            <td class="num">${fmt(o.total)}</td>
+            <td class="num">${fmt(o.delta)}</td>
+            <td class="num">${fmt(o.cancel)}</td>
+            <td class="num">${fmt(o.used)}</td>
+          </tr>
+        `).join("")
+        : `<tr><td colspan="6" style="color:#66607a;">รอข้อมูลรายสำนักงานจาก API หรือวาง JSON ด้วยตนเอง</td></tr>`;
+    }
+
+    async function syncFromApi() {
+      const url = apiInput.value.trim();
+      if (!url) return;
+      localStorage.setItem("pea3_api_url", url);
+      statusText.textContent = "สถานะ: กำลังดึงข้อมูลจาก Google Sheet...";
+      try {
+        const res = await fetch(url, { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const json = await res.json();
+        currentData = normalizePayload(json);
+        render();
+        statusText.textContent = "สถานะ: ซิงก์สำเร็จ (" + new Date().toLocaleTimeString("th-TH") + ")";
+      } catch (err) {
+        statusText.textContent = "สถานะ: ดึงตรงไม่สำเร็จ (" + err.message + ") — ลองกด 'วาง JSON ด้วยตนเอง'";
+      }
+    }
+
+    document.getElementById("syncBtn").addEventListener("click", syncFromApi);
+    provinceFilter.addEventListener("change", render);
+    document.getElementById("toggleManualBtn").addEventListener("click", () => {
+      document.getElementById("manualBox").classList.toggle("hidden");
+    });
+    document.getElementById("applyJsonBtn").addEventListener("click", () => {
+      try {
+        const parsed = JSON.parse(document.getElementById("manualJson").value);
+        currentData = normalizePayload(parsed);
+        render();
+        statusText.textContent = "สถานะ: นำเข้า JSON สำเร็จ";
+      } catch {
+        statusText.textContent = "สถานะ: รูปแบบ JSON ไม่ถูกต้อง";
+      }
+    });
+
+    render();
+    syncFromApi();
+  </script>
+</body>
+</html>
